@@ -10,7 +10,15 @@ type BottleType =
   | "rhine";
 
 
-export const bottle:{type: BottleType ,image: string}[] =[
-    {type: 'alsace' ,image: bottle1},
-    {type: 'bordeaux' ,image: bottle2},
+export const bottle:{type: BottleType ,image: string, labelArea?: any}[] =[
+    {type: 'alsace' ,image: bottle1,  labelArea: {
+    x: 0.15,
+    y: 0.50,
+    width: 0.70,
+  }},
+    {type: 'bordeaux' ,image: bottle2, labelArea: {
+    x: 0.10,
+    y: 0.50,
+    width: 0.80,
+  }},
 ]

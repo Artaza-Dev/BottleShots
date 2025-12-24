@@ -1,8 +1,8 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import { Stage, Layer, Image as KonvaImage, Rect } from "react-konva";
-import { bottle as bottleList } from "../../constants/Bottle";
+import { bottle, bottle as bottleList } from "../../constants/Bottle";
 import { capsule as capsuleList } from "../../constants/capsule";
-import type Konva from "konva";
+
 
 interface IProps {
   design: {
@@ -12,18 +12,19 @@ interface IProps {
     capsuleColor: string;
     label: string;
   };
+  stageRef: any;
 }
 
-function CanvasStages({ design }: IProps) {
+function CanvasStages({ design, stageRef }: IProps) {
   const [bottleImage, setBottleImage] = useState<HTMLImageElement | null>(null);
   const [capsuleImage, setCapsuleImage] = useState<HTMLImageElement | null>(
     null
   );
+  const [labelImage, setLabelImage] = useState<HTMLImageElement | null>(null);
   const [bottleDimension, setBottleDimension] = useState({
     width: 0,
     height: 0,
   });
-  const stageRef = useRef<Konva.Stage>(null);
 
   const bottleX = 200;
   const bottleY = 50;
@@ -57,9 +58,18 @@ function CanvasStages({ design }: IProps) {
     img.onload = () => setCapsuleImage(img);
   }, [design.type, design.capsule]);
 
+  // Load label image based on design.capsule
+  useEffect(() => {
+    if (!design.label) return;
+    const img = new Image();
+    img.src = design.label;
+    img.onload = () => setLabelImage(img);
+  }, [design.label]);
+
   // Set bottle dimensions
   useEffect(() => {
     if (bottleImage) {
+      // we use scale to find actual width and height of the bottle according to the container..
       const scale = 0.1; // scale bottle to fit canvas
       setBottleDimension({
         width: bottleImage.width * scale,
@@ -75,19 +85,35 @@ function CanvasStages({ design }: IProps) {
   let capsuleY = 0;
 
   if (bottleImage && capsuleImage && bottleDimension.width > 0) {
-    //  Capsule width = 70% of bottle width
+    //  Capsule width = 90% of bottle width 200 * 0.92 = 184px
     capsuleWidth = bottleDimension.width * 0.92;
-
-    //  Maintain capsule aspect ratio
+    //  Maintain capsule aspect ratio 184/capWidth now we have capsule ratio
     const capsuleScale = capsuleWidth / capsuleImage.width;
+    // capsuleHeight find using capImage height and multiply with capsule ratio
     capsuleHeight = capsuleImage.height * capsuleScale;
-
     //  Center capsule horizontally on bottle
     capsuleX = bottleX + (bottleDimension.width - capsuleWidth) / 2;
-
     //  Place capsule on top of bottle (perfect alignment)
     capsuleY = bottleY - capsuleHeight * 0.01;
     // -0.2 makes capsule overlap slightly over bottle mouth
+  }
+
+  // label calculations
+  let labelWidth = 0;
+  let labelHeight = 0;
+  let labelX = 0;
+  let labelY = 0;
+  if (bottleImage && labelImage && bottleDimension.width > 0) {
+    const bottleData = bottle.find((val) => val.type === design.type);
+    const area = bottleData?.labelArea;
+    // Find label width
+    labelWidth = bottleDimension.width * area.width;
+    // labelImage height multiply with ratio to find labelHeight
+    const ratio = labelWidth / labelImage.width;
+    labelHeight = labelImage.height * ratio;
+    // find label position
+    labelX = bottleX + bottleDimension.width * area.x;
+    labelY = bottleY + bottleDimension.height * area.y;
   }
 
   // Handle zoom in/zoom out
@@ -171,6 +197,17 @@ function CanvasStages({ design }: IProps) {
                   />
                 )}
               </>
+            )}
+          </Layer>
+          <Layer>
+            {labelImage && (
+              <KonvaImage
+                image={labelImage}
+                x={labelX}
+                y={labelY}
+                width={labelWidth}
+                height={labelHeight}
+              />
             )}
           </Layer>
         </Stage>

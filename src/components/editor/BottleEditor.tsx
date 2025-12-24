@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import CanvasStages from "../canvas/CanvasStages";
 import CapsuleSetup from "../steps/capsuleSetup";
 import ChooseBottle from "../steps/chooseBottle";
 import { steps } from "../../constants/steps";
 import LabelSetup from "../steps/labelSetup";
+import type Konva from "konva";
 type BottleType =
   | "bordeaux"
   | "burgundy"
@@ -29,6 +30,7 @@ const initialDesign: BottleDesign = {
 };
 
 function BottleEditor() {
+  const stageRef = useRef<Konva.Stage>(null);
   const [design, setDesign] = useState<BottleDesign>(initialDesign);
   const [step, setStep] = useState(0);
   // This is used to update design
@@ -44,14 +46,24 @@ function BottleEditor() {
   };
 
   //  <CapsuleSetup />
+  const handleDownload = () => {
+    // this contain stage ref from stage container of React Konva in which we make full bottle model
+    const stage = stageRef.current;
+    if (!stage) return;
+    // we get base64 image from stage which is container in which we create image.
+    const dataURL = stage.toDataURL({ pixelRatio: 3 }); // higher pixel ratio for better quality
+    // Create a temporary link to download
+    const link = document.createElement("a");
+    link.download = `${design.type}-bottle.png`;
+    link.href = dataURL;
+    link.click();
+  };
 
   return (
     <div className="p-6 space-y-2">
       <h1 className="text-2xl font-semibold">BottleShots Mini Editor</h1>
-
       {/* Canvas */}
-      <CanvasStages design={design} />
-
+      <CanvasStages design={design} stageRef={stageRef} />
       {step === 0 ? (
         <>
           <ChooseBottle
@@ -74,7 +86,7 @@ function BottleEditor() {
           <LabelSetup
             design={design}
             updateDesign={updateDesign}
-            nextPage={onNextPage}
+            download={handleDownload}
             previousPage={onPreviousPage}
           />
         </>
