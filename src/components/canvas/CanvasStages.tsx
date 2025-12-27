@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import { Stage, Layer, Image as KonvaImage, Rect } from "react-konva";
+import { Stage, Layer, Image as KonvaImage, Rect, Group } from "react-konva";
 import { bottle, bottle as bottleList } from "../../constants/Bottle";
 import { capsule as capsuleList } from "../../constants/capsule";
-
 
 interface IProps {
   design: {
@@ -25,6 +24,7 @@ function CanvasStages({ design, stageRef }: IProps) {
     width: 0,
     height: 0,
   });
+  const [bottlePos, setBottlePos] = useState({ x: 200, y: 50 });
 
   const bottleX = 200;
   const bottleY = 50;
@@ -89,12 +89,12 @@ function CanvasStages({ design, stageRef }: IProps) {
     capsuleWidth = bottleDimension.width * 0.92;
     //  Maintain capsule aspect ratio 184/capWidth now we have capsule ratio
     const capsuleScale = capsuleWidth / capsuleImage.width;
-    // capsuleHeight find using capImage height and multiply with capsule ratio
+    // // capsuleHeight find using capImage height and multiply with capsule ratio
     capsuleHeight = capsuleImage.height * capsuleScale;
-    //  Center capsule horizontally on bottle
-    capsuleX = bottleX + (bottleDimension.width - capsuleWidth) / 2;
-    //  Place capsule on top of bottle (perfect alignment)
-    capsuleY = bottleY - capsuleHeight * 0.01;
+    // //  Center capsule horizontally on bottle
+    capsuleX = bottlePos.x + (bottleDimension.width - capsuleWidth) / 2;
+    // //  Place capsule on top of bottle (perfect alignment)
+    capsuleY = bottlePos.y - capsuleHeight * 0.01;
     // -0.2 makes capsule overlap slightly over bottle mouth
   }
 
@@ -112,8 +112,8 @@ function CanvasStages({ design, stageRef }: IProps) {
     const ratio = labelWidth / labelImage.width;
     labelHeight = labelImage.height * ratio;
     // find label position
-    labelX = bottleX + bottleDimension.width * area.x;
-    labelY = bottleY + bottleDimension.height * area.y;
+    labelX = bottlePos.x + bottleDimension.width * area.x;
+    labelY = bottlePos.y + bottleDimension.height * area.y;
   }
 
   // Handle zoom in/zoom out
@@ -138,41 +138,46 @@ function CanvasStages({ design, stageRef }: IProps) {
       <div className="min-h-[80vh] w-full flex flex-col items-center justify-center border mx-auto bg-white rounded-2xl shadow-lg border-gray-300">
         <Stage width={500} height={500} ref={stageRef}>
           <Layer>
-            {/* Bottle */}
             {bottleImage && (
-              <KonvaImage
-                image={bottleImage}
-                x={bottleX}
-                y={bottleY}
-                width={bottleDimension.width}
-                height={bottleDimension.height}
-              />
-            )}
-
-            {/* Bottle color overlay */}
-            {bottleImage && design.color && design.color !== "transparent" && (
-              <>
-                <Rect
-                  x={bottleX}
-                  y={bottleY}
-                  width={bottleDimension.width}
-                  height={bottleDimension.height}
-                  fill={design.color}
-                  opacity={0.7}
-                  globalCompositeOperation="multiply"
-                />
+              <Group
+              x={bottleX}
+              y={bottleY}
+              draggable
+              onDragMove={(e)=>{
+                setBottlePos({
+                  x: e.target.x(),
+                  y: e.target.y()
+                });
+              }}
+              >
                 <KonvaImage
                   image={bottleImage}
-                  x={bottleX}
-                  y={bottleY}
                   width={bottleDimension.width}
                   height={bottleDimension.height}
-                  globalCompositeOperation="destination-in"
                 />
-              </>
+                {/* bottle color part */}
+                {design.color && design.color !== "transparent" && (
+                 <>
+                   <Rect
+                    width={bottleDimension.width}
+                    height={bottleDimension.height}
+                    fill={design.color}
+                    opacity={0.8}
+                    globalCompositeOperation="multiply"
+                  />
+                  <KonvaImage 
+                    image={bottleImage}
+                    width={bottleDimension.width}
+                    height={bottleDimension.height}
+                    globalCompositeOperation="destination-in"
+                  />
+                 </>
+                )}
+
+              </Group>
             )}
           </Layer>
-
+          
           <Layer>
             {capsuleImage && (
               <>
@@ -182,7 +187,7 @@ function CanvasStages({ design, stageRef }: IProps) {
                   y={capsuleY}
                   width={capsuleWidth}
                   height={capsuleHeight}
-                  draggable
+                  // draggable
                 />
 
                 {capsuleImage && design?.capsuleColor && (
